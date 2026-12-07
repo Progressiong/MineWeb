@@ -76,7 +76,7 @@ function makeTree(x,z) {
 }
 function createScene() {
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x9bc7d0); scene.fog = new THREE.Fog(0x9bc7d0, 18, 48);
-  camera = new THREE.PerspectiveCamera(72, 1, 0.1, 100); camera.position.set(0,2.4,8);
+  camera = new THREE.PerspectiveCamera(72, 1, 0.1, 100); camera.position.set(0,3.2,8); camera.lookAt(0,0,0);
   renderer = new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   document.querySelector('#world').appendChild(renderer.domElement);
   scene.add(new THREE.HemisphereLight(0xe5f5ff,0x596344,2));
@@ -108,8 +108,12 @@ function interact(place) {
   else if(data.y>0) removeBlock(hit.object);
 }
 function resize() {
-  const host=document.querySelector('#world'); if(!renderer||!host)return;
-  const w=host.clientWidth,h=host.clientHeight; camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+  if(!renderer)return;
+  const host=renderer.domElement.parentElement;
+  if(!host)return;
+  const rect=host.getBoundingClientRect();
+  const w=Math.max(1,Math.floor(rect.width)),h=Math.max(1,Math.floor(rect.height));
+  camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h,false);
 }
 function animate() {
   animation=requestAnimationFrame(animate);
@@ -118,7 +122,7 @@ function animate() {
     direction.set(Number(keys.KeyD)-Number(keys.KeyA),0,Number(keys.KeyS)-Number(keys.KeyW)).normalize();
     const speed=keys.ShiftLeft?9:5;
     const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();
-    const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).negate();
+    const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));
     camera.position.addScaledVector(forward,-direction.z*speed*dt);
     camera.position.addScaledVector(right,direction.x*speed*dt);
     camera.position.y=2.4;
@@ -134,7 +138,7 @@ document.querySelector('#create-room').addEventListener('click',()=>{const code=
 document.querySelector('#join-room').addEventListener('click',()=>{const code=document.querySelector('#room-code').value.trim();setMessage(/^\d{3}-\d{3}$/.test(code)?'код принят визуально. сервер комнат подключим следующим этапом.':'введи код в формате 555-111');});
 document.querySelector('#room-code').addEventListener('input',e=>{let v=e.target.value.replace(/\D/g,'').slice(0,6);if(v.length>3)v=v.slice(0,3)+'-'+v.slice(3);e.target.value=v;});
 document.querySelector('#exit-game').addEventListener('click',exitGame);
-document.querySelector('#hotbar').innerHTML=blockTypes.map((b,i)=>`<button class="slot ${i===0?'active':''}" data-index="${i}" title="${b}"><span style="background:#${colors[b].toString(16).padStart(6,'0')}"></span><small>${i+1}</small></button>`).join('');
-document.querySelectorAll('.slot').forEach(el=>el.addEventListener('click',()=>{selected=Number(el.dataset.index);document.querySelectorAll('.slot').forEach(s=>s.classList.toggle('active',s===el));}));
+document.querySelector('#hotbar').innerHTML=blockTypes.map((b,i)=>`<button type="button" class="slot ${i===0?'active':''}" data-index="${i}" title="${b}"><span style="background:#${colors[b].toString(16).padStart(6,'0')}"></span><small>${i+1}</small></button>`).join('');
+document.querySelectorAll('.slot').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();selected=Number(el.dataset.index);document.querySelectorAll('.slot').forEach(s=>s.classList.toggle('active',s===el));document.querySelector('#toast').textContent='ВЫБРАН БЛОК: '+blockTypes[selected].toUpperCase();}));
 document.addEventListener('keydown',e=>{if(e.code.startsWith('Digit')&&Number(e.key)>=1&&Number(e.key)<=6){selected=Number(e.key)-1;document.querySelectorAll('.slot').forEach((s,i)=>s.classList.toggle('active',i===selected));}});
 createScene();
